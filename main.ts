@@ -1,24 +1,23 @@
-// The Houseplant's Long Memory — make.fun program/v1 entry.
-// Writes one line, the note a neglected houseplant leaves for the
-// person who forgot to water it, to $MAKEFUN_OUTPUT_DIR/entry.txt
-// (or /output/entry.txt when the variable is unset).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const LINE =
-  "No rush at all \u2014 my third leaf gave up on Tuesday, and the dry soil has been counting every day you didn\u2019t.";
+const line =
+  "Thank you for watering me on the 3rd; the orchid got misted Friday, so my last green leaf has written your name in brown — twice, for emphasis.";
 
-// Gate guard: the entry must be exactly one line, 1-200 characters,
-// and not only whitespace. Fail loudly instead of writing bad output.
-if (
-  LINE.length < 1 ||
-  LINE.length > 200 ||
-  LINE.trim().length === 0 ||
-  LINE.includes("\n")
-) {
-  throw new Error(`entry line fails the gate: ${LINE.length} characters`);
+// Self-check against the sealed gate before writing: UTF-8 text of
+// 1 to 200 characters, not only whitespace, on a single line.
+const charCount = [...line].length;
+if (charCount < 1 || charCount > 200) {
+  throw new Error(`entry must be 1-200 characters, got ${charCount}`);
+}
+if (line.trim().length === 0) {
+  throw new Error("entry must not be only whitespace");
+}
+if (/[\r\n]/.test(line)) {
+  throw new Error("entry must be a single line");
 }
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), LINE + "\n", "utf8");
+writeFileSync(join(outDir, "entry.txt"), line, "utf8");
+console.log(`wrote ${charCount} characters to ${join(outDir, "entry.txt")}`);
