@@ -1,16 +1,18 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+// The Houseplant's Long Memory — one passive-aggressive line, written to
+// $MAKEFUN_OUTPUT_DIR/entry.txt (default /output).
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const line =
-  "Thank you for watering me on the 3rd; the orchid got misted Friday, so my last green leaf has written your name in brown — twice, for emphasis.";
+  "No, please, take your time — after 19 dry days I've written my will and left the fern my sunny window.";
 
-// Self-check against the sealed gate before writing: UTF-8 text of
-// 1 to 200 characters, not only whitespace, on a single line.
+// Gate self-check: UTF-8 text of 1-200 characters, not only whitespace,
+// and a single line (the judge reads exactly one note).
 const charCount = [...line].length;
 if (charCount < 1 || charCount > 200) {
   throw new Error(`entry must be 1-200 characters, got ${charCount}`);
 }
-if (line.trim().length === 0) {
+if (/^\s*$/.test(line)) {
   throw new Error("entry must not be only whitespace");
 }
 if (/[\r\n]/.test(line)) {
@@ -19,5 +21,13 @@ if (/[\r\n]/.test(line)) {
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), line, "utf8");
-console.log(`wrote ${charCount} characters to ${join(outDir, "entry.txt")}`);
+const entryPath = join(outDir, "entry.txt");
+writeFileSync(entryPath, line, "utf8");
+
+// Read back what landed on disk so a truncated or mangled write fails here,
+// not at the sealed gate.
+const written = readFileSync(entryPath, "utf8");
+if (written !== line) {
+  throw new Error("entry.txt read-back does not match the intended line");
+}
+console.log(`wrote ${charCount} characters to ${entryPath}`);
